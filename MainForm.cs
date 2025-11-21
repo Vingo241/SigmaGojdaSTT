@@ -15,9 +15,9 @@ namespace STTApp
         
         private MenuStrip _menuStrip;
 
-        private VoskRecognizerWrapper _vosk;
+        private VoskRecognizerWrapper? _vosk;
 
-        private WhisperRecognizerWrapper _whisper;
+        private WhisperRecognizerWrapper? _whisper;
 
         private AppConfig _config;
 
@@ -54,7 +54,6 @@ namespace STTApp
             //определяем стандартные значения
             string _defaultvoskModelPath = Path.Combine(projectRoot, "models", "vosk-model-small-ru-0.22");
             string _defaultwhisperModelPath = Path.Combine(projectRoot, "models", "ggml-small.bin");
-            bool _defaultisVulkanEnabled = false;
             int _defaultAutoSaveDelay = -1;
             currentOnOffhotkey = Keys.Shift;
             _defaultSetings = new AppConfig();
@@ -134,7 +133,7 @@ namespace STTApp
 
                         Console.WriteLine($"открыт тектовик {Path.GetFileName(textFilePath)}");
                     }
-                    _config.LastTxtDir = Path.GetDirectoryName(dlg.FileName);
+                    _config.LastTxtDir = Path.GetDirectoryName(textFilePath);
                     ConfigManager.Save(_config);
                 }
             };
@@ -248,7 +247,7 @@ namespace STTApp
 
                     _richTextBox.Select(current.startIndex, current.endIndex - current.startIndex);
                     _richTextBox.SelectionBackColor = Color.Yellow;
-                    Console.WriteLine($"on player change, curr seg: {current.startIndex} - {current.endIndex}");
+                    // Console.WriteLine($"on player change, curr seg: {current.startIndex} - {current.endIndex}");
                     previous = current;
                 }
                 
@@ -510,7 +509,6 @@ namespace STTApp
                 _iterationStartIndex = _richTextBox.TextLength;
                 //Console.WriteLine($"[обычный финал], старт теперь с: {_iterationStartIndex}");
             }
-
         }
 
         public void AppendTextWhisper(string text)
@@ -527,6 +525,7 @@ namespace STTApp
         //Color onAppendTextColor = result.Probability > 0.8 ? Color.Black : result.Probability > 0.5 ? Color.DarkOrange : Color.Red;
         public void AppendTextFromFile(List<resultWhisperStringClass> recievedStringList)
         {
+            _richTextBox.Clear();
             _recievedStringList = recievedStringList;
             foreach (var recievedWhisperString in _recievedStringList)
             {
@@ -578,14 +577,13 @@ namespace STTApp
 
         private void OpenSettings()
 
-
         {
             // Передаём текущие пути в конструктор
             using var settings = new SettingsForm();
 
             if (settings.ShowDialog(this) == DialogResult.OK)
             {
-                //заглушка, без неё почму-то настройки тупо не открываются
+                //заглушка, без неё почму-то настройки тупо не открываются 
             }
         }
 

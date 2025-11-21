@@ -161,9 +161,9 @@ namespace STTApp
             };
 
                 if (File.Exists(_whisperPathBox2.Text))
-                    whisperLabel2.Text = $"Основная модель: {Path.GetFileName(_whisperPathBox2.Text)}";
+                    whisperLabel2.Text = $"Вторая модель: {Path.GetFileName(_whisperPathBox2.Text)}";
                 else
-                    whisperLabel2.Text = $"Основная модель: {Path.GetFileName(_whisperPathBox2.Text)}  [Файл не существует]";
+                    whisperLabel2.Text = $"Вторая модель: {Path.GetFileName(_whisperPathBox2.Text)}  [Файл не существует]";
 
             var emptyPanel = new Panel
             {
@@ -191,19 +191,21 @@ namespace STTApp
                 Text = currentDelay,
                 Dock = DockStyle.Left
             };
-
+            toolTip.SetToolTip(_autosaveDelayBox, "Время в миллисекундах, за которое будет происходить\nперезаписывание текста в открытый текстовый файл\n значение -1 отключает эту функцию");
             var _autosaveDelayDescription = new Label
             {
                 Text = "Интервал автосохранения",
                 Dock = DockStyle.Left,
                 AutoSize = true
             };
+            toolTip.SetToolTip(_autosaveDelayDescription, "Время в миллисекундах, за которое будет происходить\nперезаписывание текста в открытый текстовый файл\n значение -1 отключает эту функцию");
 
             var _autosaveDelayPanel = new Panel
             {
                 Dock = DockStyle.Bottom,
                 Height = _autosaveDelayBox.PreferredHeight
             };
+
             _autosaveDelayPanel.Controls.Add(_autosaveDelayBox);
             _autosaveDelayPanel.Controls.Add(_autosaveDelayDescription);
 
@@ -233,8 +235,7 @@ namespace STTApp
                 whisperLabel.Font = new Font("Segoe UI", 9, FontStyle.Bold);
                 whisperLabel2.Font = new Font("Segoe UI", 9, FontStyle.Bold);
             }
-            toolTip.SetToolTip(_mode1radio, "пока в разработке, ни на что не влияет");
-            toolTip.SetToolTip(_mode2radio, "пока в разработке, ни на что не влияет");
+
 
             var _modePanel = new Panel
             {
@@ -248,6 +249,7 @@ namespace STTApp
                 Dock = DockStyle.Bottom,
                 Height = 50
             };
+            toolTip.SetToolTip(_modeGroup, "В одиночном режиме транскрипцию производит одна модель\nВ пакетном - две, последовательно");
 
             _modePanel.Controls.Add(_mode1radio);
             _modePanel.Controls.Add(_mode2radio);

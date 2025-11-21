@@ -6,6 +6,7 @@ using STTApp;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using Whisper.net.LibraryLoader;
+using System.Runtime.CompilerServices;
 namespace STTCore
 {
     // Обёртка над Vosk
@@ -227,6 +228,8 @@ namespace STTCore
         private int elapsed_recogn_time;
         private System.Windows.Forms.Timer _recognitionTimeer;
 
+        private string newRecognTitle;
+
         private TimeSpan totalDuration;
 
         private resultWhisperStringClass currentWhisperString;
@@ -269,7 +272,7 @@ namespace STTCore
         }
 
 
-        public async Task RecognizeFileAsyncOld(string filePath, ProgressBar progressBar = null)
+        public async Task RecognizeFileAsyncOld(string filePath, int currentstep, ProgressBar progressBar = null)
         {
             //currentWhisperString = new resultWhisperStringClass();
             resultWhisperStringList = new List<resultWhisperStringClass>();
@@ -278,6 +281,8 @@ namespace STTCore
                 MessageBox.Show("Файл не найден: " + filePath);
                 return;
             }
+
+            newRecognTitle = $"{_Recognform.originalText} [{currentstep}/2]"; 
 
             using var reader = new MediaFoundationReader(filePath);
             using var resampler = new WaveFormatConversionStream(
@@ -288,6 +293,7 @@ namespace STTCore
             using var wavStream = new MemoryStream();
             using (var writer = new WaveFileWriter(new NonClosingStreamWrapper(wavStream), new WaveFormat(16000, 1)))
             {
+                _Recognform.Text = $"{newRecognTitle} сэмплирование";
                 byte[] buffer = new byte[4096];
                 long totalBytes = resampler.Length;
                 long processedBytes = 0;
@@ -311,7 +317,7 @@ namespace STTCore
                 // важно: закрыть writer, чтобы в wavStream записался корректный заголовок
                 writer.Flush();
             }
-
+            _Recognform.Text = _Recognform.originalText;
             wavStream.Position = 0;
             progressBar.Value = 0;
             _recognitionTimeer = new System.Windows.Forms.Timer();
@@ -353,28 +359,57 @@ namespace STTCore
                 }
             }
             _form.AppendTextFromFile(resultWhisperStringList);
-            Save(resultWhisperStringList, filePath);
+            // Console.WriteLine($"Сейчас будет сохранён файл по пути {filePath}");
+            Save(resultWhisperStringList, filePath, _modelPath);
+            SaveTxt(resultWhisperStringList, filePath, _modelPath);
             progressBar.Invoke((Action)(() => progressBar.Value = 100));
             _recognitionTimeer.Stop();
-            MessageBox.Show("распознавание окончено!!!!!!!!!!!!!!!!!!!!");
+            // MessageBox.Show("распознавание окончено!!!!!!!!!!!!!!!!!!!!");
 
             elapsed_recogn_time = 0;
 
 
         }
 
-        public static void Save(List<resultWhisperStringClass> listToSave, string audioPath)
+        public static void Save(List<resultWhisperStringClass> listToSave, string audioPath, string modelPath)
         {
             try
             {
+                var modelFileName = Path.GetFileName(modelPath);
+                modelFileName = modelFileName.Remove(modelFileName.LastIndexOf('.'));
                 var toSaveFolder = Path.GetDirectoryName(audioPath);
-                var JsonfileName = Path.GetFileName(audioPath);
-                var newJsonfileName = JsonfileName.Remove(JsonfileName.LastIndexOf('.')) + ".json";
-                var toSveResultJson = Path.Combine(toSaveFolder, newJsonfileName);
+                var AudioFileName = Path.GetFileName(audioPath);
+                var JsonFileName = $"{AudioFileName.Remove(AudioFileName.LastIndexOf('.'))} - {modelFileName}.json";
+                var jsonFilePath = Path.Combine(toSaveFolder, JsonFileName);
                 var json = JsonSerializer.Serialize(listToSave, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(toSveResultJson, json);
-                Console.WriteLine($"Сохранён файл транскрибции {newJsonfileName}");
+                File.WriteAllText(jsonFilePath, json);
+                Console.WriteLine($"Сохранён файл транскрибции {jsonFilePath}");
             }
+            catch (Exception ex) { Console.WriteLine($"произошла ошибка при сохранении файла транскрибциии: {ex.Message}"); }
+        }
+
+        public void SaveTxt(List<resultWhisperStringClass> listToSave, string audioPath, string modelPath)
+        {
+
+            try
+            {
+                var modelFileName = Path.GetFileName(modelPath);
+                modelFileName = modelFileName.Remove(modelFileName.LastIndexOf('.'));
+                var toSaveFolder = Path.GetDirectoryName(audioPath);
+                var AudioFileName = Path.GetFileName(audioPath);
+                var TxtFileName = $"{AudioFileName.Remove(AudioFileName.LastIndexOf('.'))} - {modelFileName}.txt";
+                var TxtFilePath = Path.Combine(toSaveFolder, TxtFileName);
+                var resultString = "";
+
+                foreach (var str in listToSave)
+                {
+                    resultString += str.text;
+                }
+
+                File.WriteAllText(TxtFilePath, resultString);
+                Console.WriteLine($"Сохранён файл транскрибции  в {TxtFilePath}");
+            }
+
             catch (Exception ex) { Console.WriteLine($"произошла ошибка при сохранении файла транскрибциии: {ex.Message}"); }
         }
 
@@ -384,7 +419,7 @@ namespace STTCore
             elapsedMinutes = elapsed_recogn_time / 60;
             elapsedSeconds = elapsed_recogn_time % 60;
             //ETAseconds -= 1;
-            _Recognform.Text = $"{_Recognform.originalText} Осталось: {ETAminutes}м {ETAseconds}с Прошло: {elapsedMinutes}м {elapsedSeconds}с";
+            _Recognform.Text = $"{newRecognTitle} Осталось: {ETAminutes}м {ETAseconds}с Прошло: {elapsedMinutes}м {elapsedSeconds}с";
 
             await Task.Delay(50);
         }

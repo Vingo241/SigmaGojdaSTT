@@ -6,8 +6,7 @@ namespace STTApp
 {
     public class fileRecognitionForm : Form
     {
-        public string WhisperModelPath { get; private set; }
-        public bool IsVulkanOn { get; private set; }
+        // public string WhisperModelPath { get; private set; }
         public string originalText;
 
 
@@ -95,7 +94,7 @@ namespace STTApp
 
             TranscripeButton.Click += (s, e) =>
             {
-                menuOpenFile_Click(AudioFilePathBox.Text, form, progressBar1);
+                transcribe(AudioFilePathBox.Text, form, progressBar1);
             };
 
             var okBttn = new Button
@@ -127,10 +126,31 @@ namespace STTApp
             Controls.Add(progressBar1);
         }
 
-        private async void menuOpenFile_Click(string filePath, MainForm _form, ProgressBar progressBar1)
+        private async void transcribe(string filePath, MainForm _form, ProgressBar progressBar1)
         {
-            using var recognizer = new FileRecognizer(_form, this, _config.WhisperModelPath);
-            await recognizer.RecognizeFileAsyncOld(filePath, progressBar1);
+            if (_config.pipelineMode == 1) // если одиночный режим
+            {
+                using var recognizer = new FileRecognizer(_form, this, _config.WhisperModelPath);
+                await recognizer.RecognizeFileAsyncOld(filePath, 1, progressBar1);
+            }
+            else if (_config.pipelineMode == 2) // если пакетный режим
+            {
+                for (var i = 1; i <= 2; i++) // цикл на две итерации (костыль, нужно поменять)
+                {
+                    if (i == 1)
+                    {
+                        Console.WriteLine($"step {i}, модель {_config.WhisperModelPath}");
+                        using var recognizer = new FileRecognizer(_form, this, _config.WhisperModelPath);
+                        await recognizer.RecognizeFileAsyncOld(filePath, i, progressBar1);
+                    }
+                    if (i == 2)
+                    {
+                        Console.WriteLine($"step {i}, модель {_config.SecondWhisperModelPath}");
+                        using var recognizer = new FileRecognizer(_form, this, _config.SecondWhisperModelPath);
+                        await recognizer.RecognizeFileAsyncOld(filePath, i, progressBar1);
+                    }
+                }
+            }
         }
 
 
